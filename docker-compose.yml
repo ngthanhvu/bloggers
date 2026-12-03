@@ -1,0 +1,91 @@
+x-app: &app
+  build: .
+  image: laravel-rust
+  env_file: .env
+  environment:
+    SERVER_HOST: 0.0.0.0
+    SERVER_PORT: "8000"
+    DATABASE_URL: mysql://root:mysql_pr8Abn@mysql:3306/laravel
+    REDIS_URL: redis://redis:6379
+  volumes:
+    - storage:/app/storage
+
+services:
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["migrate", "--force"]
+    networks:
+      - default
+      - mysql
+
+  app:
+    <<: *app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    networks:
+      - default
+      - mysql
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  ssr:
+    <<: *app
+    restart: unless-stopped
+    entrypoint: ["node", "bootstrap/ssr/app.js"]
+    network_mode: service:app
+    depends_on:
+      app:
+        condition: service_started
+
+  queue:
+    <<: *app
+    restart: unless-stopped
+    command: ["queue:work"]
+    networks:
+      - default
+      - mysql
+    depends_on:
+      app:
+        condition: service_healthy
+
+  scheduler:
+    <<: *app
+    restart: unless-stopped
+    command: ["schedule:work"]
+    networks:
+      - default
+      - mysql
+    depends_on:
+      app:
+        condition: service_healthy
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  storage:
+  redis:
+
+networks:
+  mysql:
+    name: 1panel-network
+    external: true

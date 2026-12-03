@@ -1,0 +1,43 @@
+@import 'tailwindcss';
+
+@plugin "@tailwindcss/typography";
+
+@source '../js';
+
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
+
+@theme {
+    --font-sans:
+        'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/* Markdown trong bài viết: code block sáng, inline code chip cam nhạt */
+.prose pre {
+    border: 1px solid var(--color-zinc-200);
+    border-radius: 0.75rem;
+    background-color: var(--color-zinc-50);
+    color: var(--color-zinc-800);
+    font-size: 0.875em;
+    line-height: 1.7;
+}
+
+.prose pre code {
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 400;
+}
+
+.prose :not(pre) > code {
+    background-color: var(--color-orange-50);
+    color: var(--color-orange-900);
+    border: 1px solid var(--color-orange-100);
+    border-radius: 0.375rem;
+    padding: 0.125em 0.4em;
+    font-weight: 500;
+}
